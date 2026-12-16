@@ -1,0 +1,17 @@
+# Mobile Price Analytics
+
+A smartphone price analysis and prediction project using Python and Machine Learning.
+
+## Features
+- Data cleaning and preprocessing
+- Exploratory data analysis
+- Data visualization
+- Random Forest price prediction
+- Interactive Streamlit application
+
+## Technologies
+- Python
+- Pandas
+- Scikit-learn
+- Matplotlib
+- Streamlit
