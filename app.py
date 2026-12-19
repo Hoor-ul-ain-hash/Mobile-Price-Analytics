@@ -41,10 +41,10 @@ if "refresh_rate_missing" not in original_data.columns:
 # APPLICATION TITLE
 # =====================================
 
-st.title("Smartphone Price Predictor")
+st.title("📱 Smartphone Price Predictor 💜")
 
 st.write(
-    "Predict the estimated price of a smartphone using its specifications."
+    "✨ Predict smartphone prices easily using their specifications!"
 )
 
 
@@ -120,10 +120,10 @@ div[data-testid="stAlert"] {
 # MANUAL PRICE PREDICTION
 # =====================================
 
-st.header("Predict Price Manually")
+st.header("🔍 Predict Price Manually")
 
 st.write(
-    "Enter smartphone specifications to predict its estimated price."
+    "⚙️ Enter smartphone specifications to predict its estimated price."
 )
 
 with st.form("manual_prediction_form"):
@@ -167,7 +167,9 @@ with st.form("manual_prediction_form"):
                 options
             )
 
-    submit_manual = st.form_submit_button("Predict Price")
+    submit_manual = st.form_submit_button(
+        "✨ Predict Price"
+    )
 
 
 # =====================================
@@ -186,15 +188,40 @@ if submit_manual:
         input_data
     )
 
-    st.success(
-        f"Estimated Smartphone Price: {predicted_price[0]:,.2f}"
-    )
+    # Bright purple estimated price card
+    st.markdown(f"""
+    <div style="
+        background: linear-gradient(90deg, #7928ca, #a855f7);
+        padding: 22px;
+        border-radius: 15px;
+        text-align: center;
+        margin: 15px 0;
+        box-shadow: 0 0 18px rgba(168, 85, 247, 0.5);
+    ">
+        <h3 style="
+            color: #ffffff !important;
+            margin: 0;
+            font-size: 22px;
+        ">
+            💰 Estimated Smartphone Price
+        </h3>
+        <h1 style="
+            color: #ffffff !important;
+            font-size: 36px;
+            margin: 8px 0 0 0;
+            font-weight: bold;
+        ">
+            {predicted_price[0]:,.2f}
+        </h1>
+    </div>
+    """, unsafe_allow_html=True)
+
 
     # =================================
     # PRICE ANALYSIS GRAPHS
     # =================================
 
-    st.subheader("Price Analysis")
+    st.subheader("📊 Price Analysis")
 
     # Average price by brand
     fig, ax = plt.subplots()
@@ -207,7 +234,7 @@ if submit_manual:
 
     avg_price.plot(kind="bar", ax=ax)
 
-    ax.set_title("Average Price by Brand")
+    ax.set_title("🏷️ Average Price by Brand")
     ax.set_xlabel("Brand")
     ax.set_ylabel("Average Price")
 
@@ -227,7 +254,7 @@ if submit_manual:
         ax=ax
     )
 
-    ax.set_title("RAM vs Price")
+    ax.set_title("🚀 RAM vs Price")
 
     st.pyplot(fig)
     plt.close(fig)
@@ -242,7 +269,7 @@ if submit_manual:
         ax=ax
     )
 
-    ax.set_title("Storage vs Price")
+    ax.set_title("💾 Storage vs Price")
 
     st.pyplot(fig)
     plt.close(fig)
@@ -252,7 +279,11 @@ if submit_manual:
 # CSV DATASET UPLOAD
 # =====================================
 
-st.header("Upload Smartphone Dataset")
+st.header("📂 Upload Smartphone Dataset")
+
+st.write(
+    "📁 Upload a CSV file to predict prices for multiple smartphones."
+)
 
 uploaded_file = st.file_uploader(
     "Choose your CSV file",
@@ -263,13 +294,13 @@ if uploaded_file is not None:
 
     user_data = pd.read_csv(uploaded_file)
 
-    st.success("CSV uploaded successfully!")
+    st.success("✅ CSV uploaded successfully!")
 
-    st.subheader("Dataset Preview")
+    st.subheader("👀 Dataset Preview")
 
     st.dataframe(user_data.head())
 
-    if st.button("Predict Prices"):
+    if st.button("🚀 Predict Prices"):
 
         try:
 
@@ -323,10 +354,10 @@ if uploaded_file is not None:
                 result["Predicted Price"] = predictions
 
                 st.success(
-                    "Predictions generated successfully!"
+                    "🎉 Predictions generated successfully!"
                 )
 
-                st.subheader("Prediction Results")
+                st.subheader("🎯 Prediction Results")
 
                 st.dataframe(result)
 
@@ -334,7 +365,7 @@ if uploaded_file is not None:
                 # PREDICTED PRICES GRAPH
                 # =================================
 
-                st.subheader("Predicted Prices Graph")
+                st.subheader("📈 Predicted Prices Graph")
 
                 fig, ax = plt.subplots()
 
@@ -345,7 +376,7 @@ if uploaded_file is not None:
 
                 ax.set_xlabel("Smartphone Row")
                 ax.set_ylabel("Predicted Price")
-                ax.set_title("Predicted Smartphone Prices")
+                ax.set_title("📱 Predicted Smartphone Prices")
 
                 st.pyplot(fig)
                 plt.close(fig)
@@ -359,7 +390,7 @@ if uploaded_file is not None:
                 ).encode("utf-8")
 
                 st.download_button(
-                    label="Download Predictions CSV",
+                    label="📥 Download Predictions CSV",
                     data=csv,
                     file_name="mobile_price_predictions.csv",
                     mime="text/csv"
