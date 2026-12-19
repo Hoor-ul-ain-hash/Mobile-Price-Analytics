@@ -94,6 +94,15 @@ st.header("Predict Price Manually")
 st.write("Enter smartphone specifications to predict its estimated price.")
 
 expected_columns = model.feature_names_in_
+# Check columns required by the model
+missing_columns = [
+    col for col in expected_columns
+    if col not in original_data.columns
+]
+
+if missing_columns:
+    st.error(f"These columns are missing from the dataset: {missing_columns}")
+    st.stop()
 
 with st.form("manual_prediction_form"):
 
