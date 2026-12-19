@@ -1,91 +1,173 @@
+%%writefile /content/mobile_price_project/app.py
 
 import streamlit as st
 import pandas as pd
 import joblib
+import sys
+import matplotlib.pyplot as plt
+import seaborn as sns
 
-from core.cleaning import DataCleaner
+sys.path.append("/content/mobile_price_project")
+from core.prediction import predict_csv_prices
 
-st.set_page_config(
-    page_title="Smartphone Price Predictor",
-    page_icon="📱"
+# Load trained model
+model_path = "/content/mobile_price_project/smartphone_price_model.pkl"
+model = joblib.load(model_path)
+
+# Load original dataset
+dataset_path = "/content/mobile_price_project/data/smartphones_data.csv"
+original_data = pd.read_csv(dataset_path)
+
+# Application title
+st.title("Smartphone Price Predictor")
+st.write("Predict the estimated price of a smartphone using its specifications.")
+
+# ==============================
+# DATA VISUALIZATION
+# ==============================
+
+st.header("Smartphone Data Visualization")
+
+# 1. Brand distribution
+st.subheader("Smartphone Brand Distribution")
+fig, ax = plt.subplots()
+original_data["brand_name"].value_counts().plot(
+    kind="bar", ax=ax
+)
+ax.set_xlabel("Brand")
+ax.set_ylabel("Number of Smartphones")
+plt.xticks(rotation=45)
+st.pyplot(fig)
+plt.close(fig)
+
+# 2. Average price by brand
+st.subheader("Average Price by Brand")
+avg_price = original_data.groupby("brand_name")["Price"].mean().sort_values()
+fig, ax = plt.subplots()
+avg_price.plot(kind="bar", ax=ax)
+ax.set_xlabel("Brand")
+ax.set_ylabel("Average Price")
+plt.xticks(rotation=45)
+st.pyplot(fig)
+plt.close(fig)
+
+# 3. RAM vs Price
+st.subheader("RAM vs Price")
+fig, ax = plt.subplots()
+sns.scatterplot(
+    data=original_data,
+    x="RAM",
+    y="Price",
+    ax=ax
+)
+ax.set_xlabel("RAM")
+ax.set_ylabel("Price")
+st.pyplot(fig)
+plt.close(fig)
+
+# 4. Storage vs Price
+st.subheader("Storage vs Price")
+fig, ax = plt.subplots()
+sns.scatterplot(
+    data=original_data,
+    x="storage",
+    y="Price",
+    ax=ax
+)
+ax.set_xlabel("Storage")
+ax.set_ylabel("Price")
+st.pyplot(fig)
+plt.close(fig)
+
+# 5. Correlation heatmap
+st.subheader("Feature Correlation Heatmap")
+numeric_data = original_data.select_dtypes(include="number")
+fig, ax = plt.subplots(figsize=(12, 7))
+sns.heatmap(
+    numeric_data.corr(),
+    annot=True,
+    cmap="coolwarm",
+    ax=ax
+)
+st.pyplot(fig)
+plt.close(fig)
+
+# ==============================
+# CSV UPLOAD AND PREDICTION
+# ==============================
+
+st.header("Upload Smartphone Dataset")
+
+uploaded_file = st.file_uploader(
+    "Choose your CSV file",
+    type=["csv"]
 )
 
-st.title("📱 Smartphone Price Predictor")
-st.write("Enter smartphone specifications to estimate its price.")
+if uploaded_file is not None:
 
-# Load dataset and model
-@st.cache_resource
-def load_resources():
-    df = pd.read_csv("data/smartphones_data.csv")
+    user_data = pd.read_csv(uploaded_file)
 
-    cleaner = DataCleaner()
-    cleaned_df = cleaner.clean_data(df)
+    st.success("CSV uploaded successfully!")
+    st.subheader("Dataset Preview")
+    st.dataframe(user_data.head())
 
-    model = joblib.load("smartphone_price_model.pkl")
+    if st.button("Predict Prices"):
 
-    return cleaned_df, model
+        try:
+            input_data = user_data.drop(
+                columns=["Price", "Name"],
+                errors="ignore"
+            )
 
-try:
-    cleaned_df, model = load_resources()
+            expected_columns = model.feature_names_in_
 
-    feature_columns = [
-        col for col in cleaned_df.columns
-        if col not in ["Price", "Name"]
-    ]
+            missing_columns = [
+                col for col in expected_columns
+                if col not in input_data.columns
+            ]
 
-    st.subheader("Enter Smartphone Details")
-
-    user_data = {}
-
-    with st.form("prediction_form"):
-
-        for col in feature_columns:
-
-            if col == "refresh_rate_missing":
-                user_data[col] = 0
-                continue
-
-            if pd.api.types.is_numeric_dtype(cleaned_df[col]):
-
-                default = float(cleaned_df[col].median())
-
-                user_data[col] = st.number_input(
-                    col,
-                    value=default
-                )
+            if missing_columns:
+                st.error(f"Missing columns: {missing_columns}")
 
             else:
-                options = (
-                    cleaned_df[col]
-                    .dropna()
-                    .astype(str)
-                    .unique()
-                    .tolist()
+                input_data = input_data[expected_columns]
+
+                predictions = predict_csv_prices(
+                    model, input_data
                 )
 
-                if not options:
-                    options = ["Unknown"]
+                result = user_data.copy()
+                result["Predicted Price"] = predictions
 
-                user_data[col] = st.selectbox(
-                    col,
-                    options
+                st.success("Predictions generated successfully!")
+                st.subheader("Prediction Results")
+                st.dataframe(result)
+
+                # Predicted price graph
+                st.subheader("Predicted Prices Graph")
+                fig, ax = plt.subplots()
+                ax.bar(
+                    range(len(predictions)),
+                    predictions
+                )
+                ax.set_xlabel("Smartphone Row")
+                ax.set_ylabel("Predicted Price")
+                st.pyplot(fig)
+                plt.close(fig)
+
+                # Download predictions
+                csv = result.to_csv(
+                    index=False
+                ).encode("utf-8")
+
+                st.download_button(
+                    "Download Predictions CSV",
+                    data=csv,
+                    file_name="mobile_price_predictions.csv",
+                    mime="text/csv"
                 )
 
-        submitted = st.form_submit_button("Predict Price")
+        except Exception as e:
+            st.error(f"Prediction Error: {e}")
 
-    if submitted:
-
-        input_df = pd.DataFrame(
-            [user_data],
-            columns=feature_columns
-        )
-
-        predicted_price = model.predict(input_df)[0]
-
-        st.success(
-            f"Estimated Smartphone Price: {predicted_price:,.2f}"
-        )
-
-except Exception as error:
-    st.error(f"Application error: {error}")
 
