@@ -11,7 +11,7 @@ from prediction import predict_csv_prices
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 # Load trained model
-model_path = os.path.join(BASE_DIR, "smartphone_price_model.pkl")
+model_path = os.path.join(BASE_DIR, "smartphone_price_model (2).pkl")
 model = joblib.load(model_path)
 
 # Load original dataset
