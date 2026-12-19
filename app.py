@@ -85,6 +85,56 @@ plt.close(fig)
 # ==============================
 # CSV UPLOAD AND PREDICTION
 # ==============================
+# ==============================
+# MANUAL SMARTPHONE PRICE PREDICTION
+# ==============================
+
+st.header("Predict Price Manually")
+st.write("Enter smartphone specifications to predict its estimated price.")
+
+expected_columns = model.feature_names_in_
+
+st.write("Model Input Features:", list(expected_columns))
+st.write("Dataset Columns:", list(original_data.columns))
+
+with st.form("manual_prediction_form"):
+
+    manual_data = {}
+
+    for col in expected_columns:
+
+        if pd.api.types.is_numeric_dtype(original_data[col]):
+
+            default_value = float(original_data[col].median())
+
+            manual_data[col] = st.number_input(
+                col,
+                value=default_value
+            )
+
+        else:
+            options = original_data[col].dropna().unique().tolist()
+
+            manual_data[col] = st.selectbox(
+                col,
+                options
+            )
+
+    submit_manual = st.form_submit_button("Predict Price")
+
+if submit_manual:
+
+    input_data = pd.DataFrame(
+        [manual_data],
+        columns=expected_columns
+    )
+
+    predicted_price = predict_csv_prices(model, input_data)
+
+    st.success(
+        f"Estimated Smartphone Price: {predicted_price[0]:,.2f}"
+    )
+
 
 st.header("Upload Smartphone Dataset")
 
