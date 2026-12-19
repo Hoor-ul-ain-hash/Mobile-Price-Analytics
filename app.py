@@ -21,81 +21,79 @@ original_data = pd.read_csv(dataset_path)
 # Application title
 st.title("Smartphone Price Predictor")
 st.write("Predict the estimated price of a smartphone using its specifications.")
-
 # ==============================
-# DATA VISUALIZATION
+# CUSTOM DARK PURPLE THEME
 # ==============================
 
-st.header("Smartphone Data Visualization")
+st.markdown("""
+<style>
 
-# 1. Brand distribution
-st.subheader("Smartphone Brand Distribution")
+.stApp {
+    background: linear-gradient(135deg, #10091f, #1c1033, #10091f);
+    color: #ffffff;
+}
 
-fig, ax = plt.subplots()
-original_data["brand_name"].value_counts().plot(kind="bar", ax=ax)
-ax.set_xlabel("Brand")
-ax.set_ylabel("Number of Smartphones")
-plt.xticks(rotation=45)
-st.pyplot(fig)
-plt.close(fig)
+h1, h2, h3 {
+    color: #c4a1ff !important;
+    font-weight: 700;
+}
 
-# 2. Average price by brand
-st.subheader("Average Price by Brand")
+p, label, span {
+    color: #eee6ff;
+}
 
-avg_price = original_data.groupby("brand_name")["Price"].mean().sort_values()
+div[data-testid="stForm"] {
+    background-color: #24163b;
+    padding: 25px;
+    border-radius: 18px;
+    border: 1px solid #59358a;
+}
 
-fig, ax = plt.subplots()
-avg_price.plot(kind="bar", ax=ax)
-ax.set_xlabel("Brand")
-ax.set_ylabel("Average Price")
-plt.xticks(rotation=45)
-st.pyplot(fig)
-plt.close(fig)
+.stButton > button,
+.stFormSubmitButton > button {
+    background: linear-gradient(90deg, #7928ca, #a855f7);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    padding: 10px 24px;
+    font-weight: bold;
+    transition: 0.3s;
+}
 
-# 3. RAM vs Price
-st.subheader("RAM vs Price")
+.stButton > button:hover,
+.stFormSubmitButton > button:hover {
+    background: linear-gradient(90deg, #9333ea, #c084fc);
+    color: white;
+    border: none;
+}
 
-fig, ax = plt.subplots()
-sns.scatterplot(data=original_data, x="RAM", y="Price", ax=ax)
-ax.set_xlabel("RAM")
-ax.set_ylabel("Price")
-st.pyplot(fig)
-plt.close(fig)
+div[data-baseweb="input"] input,
+div[data-baseweb="select"] > div {
+    background-color: #302047;
+    color: white;
+    border-radius: 10px;
+}
 
-# 4. Storage vs Price
-st.subheader("Storage vs Price")
+div[data-testid="stFileUploader"] {
+    background-color: #24163b;
+    padding: 20px;
+    border-radius: 15px;
+    border: 1px dashed #a855f7;
+}
 
-fig, ax = plt.subplots()
-sns.scatterplot(data=original_data, x="storage", y="Price", ax=ax)
-ax.set_xlabel("Storage")
-ax.set_ylabel("Price")
-st.pyplot(fig)
-plt.close(fig)
+div[data-testid="stAlert"] {
+    border-radius: 12px;
+}
 
-# 5. Correlation heatmap
-st.subheader("Feature Correlation Heatmap")
+</style>
+""", unsafe_allow_html=True)
 
-numeric_data = original_data.select_dtypes(include="number")
 
-fig, ax = plt.subplots(figsize=(12, 7))
-sns.heatmap(numeric_data.corr(), annot=True, cmap="coolwarm", ax=ax)
-st.pyplot(fig)
-plt.close(fig)
-
-# ==============================
-# CSV UPLOAD AND PREDICTION
-# ==============================
-# ==============================
-# MANUAL SMARTPHONE PRICE PREDICTION
-# ==============================
 
 st.header("Predict Price Manually")
 st.write("Enter smartphone specifications to predict its estimated price.")
 
 expected_columns = model.feature_names_in_
-
-st.write("Model Input Features:", list(expected_columns))
-st.write("Dataset Columns:", list(original_data.columns))
 
 with st.form("manual_prediction_form"):
 
@@ -134,6 +132,32 @@ if submit_manual:
     st.success(
         f"Estimated Smartphone Price: {predicted_price[0]:,.2f}"
     )
+
+    # Graphs after manual prediction
+    st.subheader("Price Analysis")
+
+    # Average price by brand
+    fig, ax = plt.subplots()
+    avg_price = original_data.groupby("brand_name")["Price"].mean().sort_values()
+    avg_price.plot(kind="bar", ax=ax)
+    ax.set_title("Average Price by Brand")
+    st.pyplot(fig)
+    plt.close(fig)
+
+    # RAM vs Price
+    fig, ax = plt.subplots()
+    sns.scatterplot(data=original_data, x="RAM", y="Price", ax=ax)
+    ax.set_title("RAM vs Price")
+    st.pyplot(fig)
+    plt.close(fig)
+
+    # Storage vs Price
+    fig, ax = plt.subplots()
+    sns.scatterplot(data=original_data, x="storage", y="Price", ax=ax)
+    ax.set_title("Storage vs Price")
+    st.pyplot(fig)
+    plt.close(fig)
+
 
 
 st.header("Upload Smartphone Dataset")
