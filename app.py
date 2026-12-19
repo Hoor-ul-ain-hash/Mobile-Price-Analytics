@@ -1,4 +1,3 @@
-
 import streamlit as st
 import pandas as pd
 import joblib
@@ -15,12 +14,15 @@ from prediction import predict_csv_prices
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
+# Load trained model
 model_path = os.path.join(BASE_DIR, "smartphone_price_model (2).pkl")
 model = joblib.load(model_path)
 
+# Load original dataset
 dataset_path = os.path.join(BASE_DIR, "smartphones_data.csv")
 original_data = pd.read_csv(dataset_path)
 
+# Get model input columns
 expected_columns = list(model.feature_names_in_)
 
 
@@ -39,18 +41,16 @@ if "refresh_rate_missing" not in original_data.columns:
 # =====================================
 
 brand_images = {
-    "samsung": "https://commons.wikimedia.org/wiki/Special:FilePath/Smartphone_Samsung_Galaxy.jpg",
-    "apple": "https://commons.wikimedia.org/wiki/Special:FilePath/Apple_IPhone_2024.jpg",
-    "iphone": "https://commons.wikimedia.org/wiki/Special:FilePath/Apple_IPhone_2024.jpg",
-    "xiaomi": "https://commons.wikimedia.org/wiki/Special:FilePath/Redmi_Note_7_Phone_by_Xiaomi.jpg",
-    "redmi": "https://commons.wikimedia.org/wiki/Special:FilePath/Redmi_Note_7_Phone_by_Xiaomi.jpg",
-    "oppo": "https://commons.wikimedia.org/wiki/Special:FilePath/Oppo_R7_Plus_smartphone_%2826420357270%29.jpg",
-    "vivo": "https://commons.wikimedia.org/wiki/Special:FilePath/Phone.jpg",
-    "realme": "https://commons.wikimedia.org/wiki/Special:FilePath/Phone.jpg",
-    "oneplus": "https://commons.wikimedia.org/wiki/Special:FilePath/Phone.jpg",
-}
+    "samsung": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Smartphone_Samsung_Galaxy.jpg/1280px-Smartphone_Samsung_Galaxy.jpg",
 
-default_image = "https://commons.wikimedia.org/wiki/Special:FilePath/Phone.jpg"
+    "apple": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2c/Apple_IPhone_2024.jpg/1536px-Apple_IPhone_2024.jpg",
+
+    "iphone": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2c/Apple_IPhone_2024.jpg/1536px-Apple_IPhone_2024.jpg",
+
+    "xiaomi": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/aa/Redmi_13_Product_photography_01.jpg/1280px-Redmi_13_Product_photography_01.jpg",
+
+    "redmi": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/aa/Redmi_13_Product_photography_01.jpg/1280px-Redmi_13_Product_photography_01.jpg"
+}
 
 
 # =====================================
@@ -142,9 +142,8 @@ st.write(
     "⚙️ Select a smartphone brand and enter its specifications."
 )
 
-# Brand selection outside the form so the picture
-# changes immediately when the brand is changed.
 
+# Brand selection
 brand_options = original_data["brand_name"].dropna().unique().tolist()
 
 selected_brand = st.selectbox(
@@ -152,36 +151,60 @@ selected_brand = st.selectbox(
     brand_options
 )
 
-# Find the matching picture
+
+# =====================================
+# DISPLAY BRAND IMAGE
+# =====================================
+
 brand_key = str(selected_brand).strip().lower()
 
-selected_image = default_image
+selected_image = None
 
 for brand, image_url in brand_images.items():
+
     if brand in brand_key:
         selected_image = image_url
         break
 
-# Display selected brand picture
+
 st.markdown(
-    f"<h3 style='text-align:center;'>📸 {selected_brand} Smartphone</h3>",
+    f"<h3 style='text-align:center;'>📱 {selected_brand} Smartphone</h3>",
     unsafe_allow_html=True
 )
 
-st.image(
-    selected_image,
-    width=300
-)
+if selected_image:
 
-# Enter remaining specifications
+    try:
+        st.image(
+            selected_image,
+            width=300
+        )
+
+    except Exception:
+        st.info(
+            "📸 Picture for this brand is currently unavailable."
+        )
+
+else:
+
+    st.info(
+        "📸 Picture for this brand is not available yet."
+    )
+
+
+# =====================================
+# ENTER SMARTPHONE SPECIFICATIONS
+# =====================================
+
 with st.form("manual_prediction_form"):
 
     manual_data = {}
 
     for col in expected_columns:
 
-        # Brand is selected above
+        # Brand is already selected above
         if col == "brand_name":
+
             manual_data[col] = selected_brand
 
         # Special handling for refresh_rate_missing
@@ -240,6 +263,7 @@ if submit_manual:
         input_data
     )
 
+    # Estimated price card
     st.markdown(f"""
     <div style="
         background: linear-gradient(90deg, #7928ca, #a855f7);
@@ -355,15 +379,19 @@ if uploaded_file is not None:
 
         try:
 
+            # Remove target and name columns if present
             input_data = user_data.drop(
                 columns=["Price", "Name"],
                 errors="ignore"
             ).copy()
 
+            # Add refresh_rate_missing if required
             if "refresh_rate_missing" not in input_data.columns:
 
                 if "refresh_rate(hz)" not in input_data.columns:
-                    st.error("Missing column: refresh_rate(hz)")
+                    st.error(
+                        "Missing column: refresh_rate(hz)"
+                    )
                     st.stop()
 
                 input_data["refresh_rate_missing"] = (
@@ -372,6 +400,7 @@ if uploaded_file is not None:
                     .astype(int)
                 )
 
+            # Check missing columns
             missing_columns = [
                 col for col in expected_columns
                 if col not in input_data.columns
@@ -385,13 +414,16 @@ if uploaded_file is not None:
 
             else:
 
+                # Arrange columns in correct order
                 input_data = input_data[expected_columns]
 
+                # Predict prices
                 predictions = predict_csv_prices(
                     model,
                     input_data
                 )
 
+                # Add predictions to uploaded dataset
                 result = user_data.copy()
 
                 result["Predicted Price"] = predictions
