@@ -14,15 +14,12 @@ from prediction import predict_csv_prices
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-# Load trained model
 model_path = os.path.join(BASE_DIR, "smartphone_price_model (2).pkl")
 model = joblib.load(model_path)
 
-# Load original dataset
 dataset_path = os.path.join(BASE_DIR, "smartphones_data.csv")
 original_data = pd.read_csv(dataset_path)
 
-# Get model input columns
 expected_columns = list(model.feature_names_in_)
 
 
@@ -37,35 +34,7 @@ if "refresh_rate_missing" not in original_data.columns:
 
 
 # =====================================
-# BRAND IMAGE LINKS
-# =====================================
-
-brand_images = {
-    "samsung": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Smartphone_Samsung_Galaxy.jpg/1280px-Smartphone_Samsung_Galaxy.jpg",
-
-    "apple": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2c/Apple_IPhone_2024.jpg/1536px-Apple_IPhone_2024.jpg",
-
-    "iphone": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2c/Apple_IPhone_2024.jpg/1536px-Apple_IPhone_2024.jpg",
-
-    "xiaomi": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/aa/Redmi_13_Product_photography_01.jpg/1280px-Redmi_13_Product_photography_01.jpg",
-
-    "redmi": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/aa/Redmi_13_Product_photography_01.jpg/1280px-Redmi_13_Product_photography_01.jpg"
-}
-
-
-# =====================================
-# APPLICATION TITLE
-# =====================================
-
-st.title("📱 Smartphone Price Predictor 💜")
-
-st.write(
-    "✨ Predict smartphone prices easily using their specifications!"
-)
-
-
-# =====================================
-# CUSTOM DARK PURPLE THEME
+# APPLICATION THEME
 # =====================================
 
 st.markdown("""
@@ -128,7 +97,159 @@ div[data-testid="stAlert"] {
     border-radius: 12px;
 }
 
+/* =================================
+   SMARTPHONE HERO BANNER
+================================= */
+
+.hero-banner {
+    background: linear-gradient(
+        120deg,
+        #32105c,
+        #7928ca,
+        #a855f7,
+        #4c1d95
+    );
+    border-radius: 22px;
+    padding: 35px 25px;
+    margin: 15px 0 30px 0;
+    min-height: 230px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 8px 30px rgba(168, 85, 247, 0.25);
+    overflow: hidden;
+}
+
+.hero-text {
+    max-width: 65%;
+}
+
+.hero-text h2 {
+    color: white !important;
+    font-size: 32px;
+    margin-bottom: 12px;
+}
+
+.hero-text p {
+    color: #f3e8ff !important;
+    font-size: 16px;
+    line-height: 1.6;
+}
+
+.phone-showcase {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transform: rotate(-8deg);
+}
+
+.phone {
+    width: 65px;
+    height: 135px;
+    border: 4px solid #e9d5ff;
+    border-radius: 15px;
+    background: linear-gradient(145deg, #1c1033, #6b21a8);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.35);
+    position: relative;
+}
+
+.phone:before {
+    content: "";
+    position: absolute;
+    width: 20px;
+    height: 5px;
+    background: #e9d5ff;
+    border-radius: 10px;
+    top: 5px;
+    left: 19px;
+}
+
+.phone:after {
+    content: "✦";
+    position: absolute;
+    color: #e9d5ff;
+    font-size: 28px;
+    top: 48px;
+    left: 19px;
+}
+
+.phone.second {
+    height: 155px;
+    background: linear-gradient(145deg, #4c1d95, #c084fc);
+    transform: translateY(-12px);
+}
+
+.phone.third {
+    height: 125px;
+    background: linear-gradient(145deg, #302047, #9333ea);
+}
+
+@media (max-width: 600px) {
+    .hero-banner {
+        padding: 25px 18px;
+    }
+
+    .hero-text h2 {
+        font-size: 23px;
+    }
+
+    .hero-text p {
+        font-size: 13px;
+    }
+
+    .phone {
+        width: 42px;
+        height: 95px;
+    }
+
+    .phone.second {
+        height: 110px;
+    }
+
+    .phone.third {
+        height: 85px;
+    }
+}
+
 </style>
+""", unsafe_allow_html=True)
+
+
+# =====================================
+# APPLICATION TITLE
+# =====================================
+
+st.title("📱 Smartphone Price Predictor 💜")
+
+st.write(
+    "✨ Predict smartphone prices easily using their specifications!"
+)
+
+
+# =====================================
+# BEAUTIFUL SMARTPHONE BANNER
+# =====================================
+
+st.markdown("""
+<div class="hero-banner">
+
+    <div class="hero-text">
+        <h2>Discover Your Smartphone Value ✨</h2>
+
+        <p>
+            Smart technology meets intelligent price prediction.
+            Enter your phone specifications and discover
+            its estimated market price!
+        </p>
+    </div>
+
+    <div class="phone-showcase">
+        <div class="phone"></div>
+        <div class="phone second"></div>
+        <div class="phone third"></div>
+    </div>
+
+</div>
 """, unsafe_allow_html=True)
 
 
@@ -139,62 +260,8 @@ div[data-testid="stAlert"] {
 st.header("🔍 Predict Price Manually")
 
 st.write(
-    "⚙️ Select a smartphone brand and enter its specifications."
+    "⚙️ Enter smartphone specifications to predict its estimated price."
 )
-
-
-# Brand selection
-brand_options = original_data["brand_name"].dropna().unique().tolist()
-
-selected_brand = st.selectbox(
-    "📱 Select Smartphone Brand",
-    brand_options
-)
-
-
-# =====================================
-# DISPLAY BRAND IMAGE
-# =====================================
-
-brand_key = str(selected_brand).strip().lower()
-
-selected_image = None
-
-for brand, image_url in brand_images.items():
-
-    if brand in brand_key:
-        selected_image = image_url
-        break
-
-
-st.markdown(
-    f"<h3 style='text-align:center;'>📱 {selected_brand} Smartphone</h3>",
-    unsafe_allow_html=True
-)
-
-if selected_image:
-
-    try:
-        st.image(
-            selected_image,
-            width=300
-        )
-
-    except Exception:
-        st.info(
-            "📸 Picture for this brand is currently unavailable."
-        )
-
-else:
-
-    st.info(
-        "📸 Picture for this brand is not available yet."
-    )
-
-
-# =====================================
-# ENTER SMARTPHONE SPECIFICATIONS
-# =====================================
 
 with st.form("manual_prediction_form"):
 
@@ -202,13 +269,8 @@ with st.form("manual_prediction_form"):
 
     for col in expected_columns:
 
-        # Brand is already selected above
-        if col == "brand_name":
-
-            manual_data[col] = selected_brand
-
         # Special handling for refresh_rate_missing
-        elif col == "refresh_rate_missing":
+        if col == "refresh_rate_missing":
 
             manual_data[col] = st.selectbox(
                 "Refresh Rate Missing",
@@ -263,7 +325,6 @@ if submit_manual:
         input_data
     )
 
-    # Estimated price card
     st.markdown(f"""
     <div style="
         background: linear-gradient(90deg, #7928ca, #a855f7);
@@ -436,7 +497,10 @@ if uploaded_file is not None:
 
                 st.dataframe(result)
 
-                # Predicted prices graph
+                # =================================
+                # PREDICTED PRICES GRAPH
+                # =================================
+
                 st.subheader("📈 Predicted Prices Graph")
 
                 fig, ax = plt.subplots()
@@ -453,7 +517,10 @@ if uploaded_file is not None:
                 st.pyplot(fig)
                 plt.close(fig)
 
-                # Download predictions
+                # =================================
+                # DOWNLOAD PREDICTIONS
+                # =================================
+
                 csv = result.to_csv(
                     index=False
                 ).encode("utf-8")
@@ -470,3 +537,4 @@ if uploaded_file is not None:
             st.error(
                 f"Prediction Error: {e}"
             )
+
