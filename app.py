@@ -14,12 +14,15 @@ from prediction import predict_csv_prices
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
+# Load trained model
 model_path = os.path.join(BASE_DIR, "smartphone_price_model (2).pkl")
 model = joblib.load(model_path)
 
+# Load original dataset
 dataset_path = os.path.join(BASE_DIR, "smartphones_data.csv")
 original_data = pd.read_csv(dataset_path)
 
+# Get model input columns
 expected_columns = list(model.feature_names_in_)
 
 
@@ -34,7 +37,18 @@ if "refresh_rate_missing" not in original_data.columns:
 
 
 # =====================================
-# APPLICATION THEME
+# APPLICATION TITLE
+# =====================================
+
+st.title("📱 Smartphone Price Predictor 💜")
+
+st.write(
+    "✨ Predict smartphone prices easily using their specifications!"
+)
+
+
+# =====================================
+# CUSTOM DARK PURPLE THEME
 # =====================================
 
 st.markdown("""
@@ -97,160 +111,29 @@ div[data-testid="stAlert"] {
     border-radius: 12px;
 }
 
-/* =================================
-   SMARTPHONE HERO BANNER
-================================= */
-
-.hero-banner {
-    background: linear-gradient(
-        120deg,
-        #32105c,
-        #7928ca,
-        #a855f7,
-        #4c1d95
-    );
-    border-radius: 22px;
-    padding: 35px 25px;
-    margin: 15px 0 30px 0;
-    min-height: 230px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    box-shadow: 0 8px 30px rgba(168, 85, 247, 0.25);
-    overflow: hidden;
-}
-
-.hero-text {
-    max-width: 65%;
-}
-
-.hero-text h2 {
-    color: white !important;
-    font-size: 32px;
-    margin-bottom: 12px;
-}
-
-.hero-text p {
-    color: #f3e8ff !important;
-    font-size: 16px;
-    line-height: 1.6;
-}
-
-.phone-showcase {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    transform: rotate(-8deg);
-}
-
-.phone {
-    width: 65px;
-    height: 135px;
-    border: 4px solid #e9d5ff;
-    border-radius: 15px;
-    background: linear-gradient(145deg, #1c1033, #6b21a8);
-    box-shadow: 0 8px 20px rgba(0,0,0,0.35);
-    position: relative;
-}
-
-.phone:before {
-    content: "";
-    position: absolute;
-    width: 20px;
-    height: 5px;
-    background: #e9d5ff;
-    border-radius: 10px;
-    top: 5px;
-    left: 19px;
-}
-
-.phone:after {
-    content: "✦";
-    position: absolute;
-    color: #e9d5ff;
-    font-size: 28px;
-    top: 48px;
-    left: 19px;
-}
-
-.phone.second {
-    height: 155px;
-    background: linear-gradient(145deg, #4c1d95, #c084fc);
-    transform: translateY(-12px);
-}
-
-.phone.third {
-    height: 125px;
-    background: linear-gradient(145deg, #302047, #9333ea);
-}
-
-@media (max-width: 600px) {
-    .hero-banner {
-        padding: 25px 18px;
-    }
-
-    .hero-text h2 {
-        font-size: 23px;
-    }
-
-    .hero-text p {
-        font-size: 13px;
-    }
-
-    .phone {
-        width: 42px;
-        height: 95px;
-    }
-
-    .phone.second {
-        height: 110px;
-    }
-
-    .phone.third {
-        height: 85px;
-    }
-}
-
 </style>
 """, unsafe_allow_html=True)
 
 
 # =====================================
-# APPLICATION TITLE
+# SMARTPHONE IMAGE BANNER
 # =====================================
 
-st.title("📱 Smartphone Price Predictor 💜")
+banner_path = os.path.join(BASE_DIR, "smartphone_banner.png")
 
-st.write(
-    "✨ Predict smartphone prices easily using their specifications!"
-)
+if os.path.exists(banner_path):
 
+    st.image(
+        banner_path,
+        use_container_width=True
+    )
 
-# =====================================
-# BEAUTIFUL SMARTPHONE BANNER
-# =====================================
+else:
 
-st.markdown("""
-<div class="hero-banner">
-
-    <div class="hero-text">
-    <h2>Smartphone Price Predictor 📱</h2>
-
-    <p>
-        Find the estimated value of your smartphone
-        with smart technology. Enter your phone details
-        and get an instant price prediction!
-    </p>
-</div>
-
-    <div class="phone-showcase">
-        <div class="phone"></div>
-        <div class="phone second"></div>
-        <div class="phone third"></div>
-    </div>
-
-</div>
-""", unsafe_allow_html=True)
+    st.warning(
+        "Smartphone banner not found. "
+        "Please add smartphone_banner.png to your project folder."
+    )
 
 
 # =====================================
@@ -325,6 +208,7 @@ if submit_manual:
         input_data
     )
 
+    # Estimated price card
     st.markdown(f"""
     <div style="
         background: linear-gradient(90deg, #7928ca, #a855f7);
