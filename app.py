@@ -119,7 +119,7 @@ div[data-testid="stAlert"] {
 # SMARTPHONE IMAGE BANNER
 # =====================================
 
-banner_path = os.path.join(BASE_DIR, "smartphone_banner.png")
+banner_path = os.path.join(BASE_DIR, "Smartphone Price Predictor Banner.png")
 
 if os.path.exists(banner_path):
 
