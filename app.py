@@ -234,14 +234,14 @@ st.markdown("""
 <div class="hero-banner">
 
     <div class="hero-text">
-        <h2>Discover Your Smartphone Value ✨</h2>
+    <h2>Smartphone Price Predictor 📱</h2>
 
-        <p>
-            Smart technology meets intelligent price prediction.
-            Enter your phone specifications and discover
-            its estimated market price!
-        </p>
-    </div>
+    <p>
+        Find the estimated value of your smartphone
+        with smart technology. Enter your phone details
+        and get an instant price prediction!
+    </p>
+</div>
 
     <div class="phone-showcase">
         <div class="phone"></div>
