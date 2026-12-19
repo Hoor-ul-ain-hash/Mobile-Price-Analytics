@@ -1,21 +1,21 @@
-%%writefile /content/mobile_price_project/app.py
-
 import streamlit as st
 import pandas as pd
 import joblib
-import sys
+import os
 import matplotlib.pyplot as plt
 import seaborn as sns
 
-sys.path.append("/content/mobile_price_project")
-from core.prediction import predict_csv_prices
+from prediction import predict_csv_prices
+
+# Project folder
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 # Load trained model
-model_path = "/content/mobile_price_project/smartphone_price_model.pkl"
+model_path = os.path.join(BASE_DIR, "smartphone_price_model.pkl")
 model = joblib.load(model_path)
 
 # Load original dataset
-dataset_path = "/content/mobile_price_project/data/smartphones_data.csv"
+dataset_path = os.path.join(BASE_DIR, "data", "smartphones_data.csv")
 original_data = pd.read_csv(dataset_path)
 
 # Application title
@@ -30,10 +30,9 @@ st.header("Smartphone Data Visualization")
 
 # 1. Brand distribution
 st.subheader("Smartphone Brand Distribution")
+
 fig, ax = plt.subplots()
-original_data["brand_name"].value_counts().plot(
-    kind="bar", ax=ax
-)
+original_data["brand_name"].value_counts().plot(kind="bar", ax=ax)
 ax.set_xlabel("Brand")
 ax.set_ylabel("Number of Smartphones")
 plt.xticks(rotation=45)
@@ -42,7 +41,9 @@ plt.close(fig)
 
 # 2. Average price by brand
 st.subheader("Average Price by Brand")
+
 avg_price = original_data.groupby("brand_name")["Price"].mean().sort_values()
+
 fig, ax = plt.subplots()
 avg_price.plot(kind="bar", ax=ax)
 ax.set_xlabel("Brand")
@@ -53,13 +54,9 @@ plt.close(fig)
 
 # 3. RAM vs Price
 st.subheader("RAM vs Price")
+
 fig, ax = plt.subplots()
-sns.scatterplot(
-    data=original_data,
-    x="RAM",
-    y="Price",
-    ax=ax
-)
+sns.scatterplot(data=original_data, x="RAM", y="Price", ax=ax)
 ax.set_xlabel("RAM")
 ax.set_ylabel("Price")
 st.pyplot(fig)
@@ -67,13 +64,9 @@ plt.close(fig)
 
 # 4. Storage vs Price
 st.subheader("Storage vs Price")
+
 fig, ax = plt.subplots()
-sns.scatterplot(
-    data=original_data,
-    x="storage",
-    y="Price",
-    ax=ax
-)
+sns.scatterplot(data=original_data, x="storage", y="Price", ax=ax)
 ax.set_xlabel("Storage")
 ax.set_ylabel("Price")
 st.pyplot(fig)
@@ -81,14 +74,11 @@ plt.close(fig)
 
 # 5. Correlation heatmap
 st.subheader("Feature Correlation Heatmap")
+
 numeric_data = original_data.select_dtypes(include="number")
+
 fig, ax = plt.subplots(figsize=(12, 7))
-sns.heatmap(
-    numeric_data.corr(),
-    annot=True,
-    cmap="coolwarm",
-    ax=ax
-)
+sns.heatmap(numeric_data.corr(), annot=True, cmap="coolwarm", ax=ax)
 st.pyplot(fig)
 plt.close(fig)
 
@@ -108,19 +98,23 @@ if uploaded_file is not None:
     user_data = pd.read_csv(uploaded_file)
 
     st.success("CSV uploaded successfully!")
+
     st.subheader("Dataset Preview")
     st.dataframe(user_data.head())
 
     if st.button("Predict Prices"):
 
         try:
+            # Remove target and name columns if present
             input_data = user_data.drop(
                 columns=["Price", "Name"],
                 errors="ignore"
             )
 
+            # Get model input columns
             expected_columns = model.feature_names_in_
 
+            # Check missing columns
             missing_columns = [
                 col for col in expected_columns
                 if col not in input_data.columns
@@ -130,38 +124,36 @@ if uploaded_file is not None:
                 st.error(f"Missing columns: {missing_columns}")
 
             else:
+                # Arrange columns in correct order
                 input_data = input_data[expected_columns]
 
-                predictions = predict_csv_prices(
-                    model, input_data
-                )
+                # Predict prices
+                predictions = predict_csv_prices(model, input_data)
 
+                # Add predictions to uploaded dataset
                 result = user_data.copy()
                 result["Predicted Price"] = predictions
 
                 st.success("Predictions generated successfully!")
+
                 st.subheader("Prediction Results")
                 st.dataframe(result)
 
-                # Predicted price graph
+                # Predicted prices graph
                 st.subheader("Predicted Prices Graph")
+
                 fig, ax = plt.subplots()
-                ax.bar(
-                    range(len(predictions)),
-                    predictions
-                )
+                ax.bar(range(len(predictions)), predictions)
                 ax.set_xlabel("Smartphone Row")
                 ax.set_ylabel("Predicted Price")
                 st.pyplot(fig)
                 plt.close(fig)
 
-                # Download predictions
-                csv = result.to_csv(
-                    index=False
-                ).encode("utf-8")
+                # Download prediction results
+                csv = result.to_csv(index=False).encode("utf-8")
 
                 st.download_button(
-                    "Download Predictions CSV",
+                    label="Download Predictions CSV",
                     data=csv,
                     file_name="mobile_price_predictions.csv",
                     mime="text/csv"
