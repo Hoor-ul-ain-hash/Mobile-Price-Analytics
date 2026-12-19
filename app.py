@@ -7,7 +7,11 @@ import seaborn as sns
 
 from prediction import predict_csv_prices
 
-# Project folder
+
+# =====================================
+# PROJECT FILES
+# =====================================
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 # Load trained model
@@ -18,12 +22,35 @@ model = joblib.load(model_path)
 dataset_path = os.path.join(BASE_DIR, "smartphones_data.csv")
 original_data = pd.read_csv(dataset_path)
 
-# Application title
+# Get model input columns
+expected_columns = list(model.feature_names_in_)
+
+
+# =====================================
+# PREPARE ORIGINAL DATASET
+# =====================================
+
+# Add missing column required by the model
+if "refresh_rate_missing" not in original_data.columns:
+    original_data["refresh_rate_missing"] = (
+        original_data["refresh_rate(hz)"].isna().astype(int)
+    )
+
+
+# =====================================
+# APPLICATION TITLE
+# =====================================
+
 st.title("Smartphone Price Predictor")
-st.write("Predict the estimated price of a smartphone using its specifications.")
-# ==============================
+
+st.write(
+    "Predict the estimated price of a smartphone using its specifications."
+)
+
+
+# =====================================
 # CUSTOM DARK PURPLE THEME
-# ==============================
+# =====================================
 
 st.markdown("""
 <style>
@@ -89,20 +116,15 @@ div[data-testid="stAlert"] {
 """, unsafe_allow_html=True)
 
 
+# =====================================
+# MANUAL PRICE PREDICTION
+# =====================================
 
 st.header("Predict Price Manually")
-st.write("Enter smartphone specifications to predict its estimated price.")
 
-expected_columns = model.feature_names_in_
-# Check columns required by the model
-missing_columns = [
-    col for col in expected_columns
-    if col not in original_data.columns
-]
-
-if missing_columns:
-    st.error(f"These columns are missing from the dataset: {missing_columns}")
-    st.stop()
+st.write(
+    "Enter smartphone specifications to predict its estimated price."
+)
 
 with st.form("manual_prediction_form"):
 
@@ -110,16 +132,34 @@ with st.form("manual_prediction_form"):
 
     for col in expected_columns:
 
-        if pd.api.types.is_numeric_dtype(original_data[col]):
+        # Special handling for refresh_rate_missing
+        if col == "refresh_rate_missing":
 
-            default_value = float(original_data[col].median())
+            manual_data[col] = st.selectbox(
+                "Refresh Rate Missing",
+                [0, 1],
+                format_func=lambda x: "No" if x == 0 else "Yes"
+            )
+
+        # Numeric columns
+        elif pd.api.types.is_numeric_dtype(original_data[col]):
+
+            median_value = original_data[col].median()
+
+            default_value = (
+                float(median_value)
+                if pd.notna(median_value)
+                else 0.0
+            )
 
             manual_data[col] = st.number_input(
                 col,
                 value=default_value
             )
 
+        # Categorical columns
         else:
+
             options = original_data[col].dropna().unique().tolist()
 
             manual_data[col] = st.selectbox(
@@ -129,6 +169,11 @@ with st.form("manual_prediction_form"):
 
     submit_manual = st.form_submit_button("Predict Price")
 
+
+# =====================================
+# SHOW MANUAL PREDICTION
+# =====================================
+
 if submit_manual:
 
     input_data = pd.DataFrame(
@@ -136,38 +181,76 @@ if submit_manual:
         columns=expected_columns
     )
 
-    predicted_price = predict_csv_prices(model, input_data)
+    predicted_price = predict_csv_prices(
+        model,
+        input_data
+    )
 
     st.success(
         f"Estimated Smartphone Price: {predicted_price[0]:,.2f}"
     )
 
-    # Graphs after manual prediction
+    # =================================
+    # PRICE ANALYSIS GRAPHS
+    # =================================
+
     st.subheader("Price Analysis")
 
     # Average price by brand
     fig, ax = plt.subplots()
-    avg_price = original_data.groupby("brand_name")["Price"].mean().sort_values()
+
+    avg_price = (
+        original_data.groupby("brand_name")["Price"]
+        .mean()
+        .sort_values()
+    )
+
     avg_price.plot(kind="bar", ax=ax)
+
     ax.set_title("Average Price by Brand")
+    ax.set_xlabel("Brand")
+    ax.set_ylabel("Average Price")
+
+    plt.xticks(rotation=45)
+    plt.tight_layout()
+
     st.pyplot(fig)
     plt.close(fig)
 
     # RAM vs Price
     fig, ax = plt.subplots()
-    sns.scatterplot(data=original_data, x="RAM", y="Price", ax=ax)
+
+    sns.scatterplot(
+        data=original_data,
+        x="RAM",
+        y="Price",
+        ax=ax
+    )
+
     ax.set_title("RAM vs Price")
+
     st.pyplot(fig)
     plt.close(fig)
 
     # Storage vs Price
     fig, ax = plt.subplots()
-    sns.scatterplot(data=original_data, x="storage", y="Price", ax=ax)
+
+    sns.scatterplot(
+        data=original_data,
+        x="storage",
+        y="Price",
+        ax=ax
+    )
+
     ax.set_title("Storage vs Price")
+
     st.pyplot(fig)
     plt.close(fig)
 
 
+# =====================================
+# CSV DATASET UPLOAD
+# =====================================
 
 st.header("Upload Smartphone Dataset")
 
@@ -183,19 +266,33 @@ if uploaded_file is not None:
     st.success("CSV uploaded successfully!")
 
     st.subheader("Dataset Preview")
+
     st.dataframe(user_data.head())
 
     if st.button("Predict Prices"):
 
         try:
+
             # Remove target and name columns if present
             input_data = user_data.drop(
                 columns=["Price", "Name"],
                 errors="ignore"
-            )
+            ).copy()
 
-            # Get model input columns
-            expected_columns = model.feature_names_in_
+            # Add refresh_rate_missing if required
+            if "refresh_rate_missing" not in input_data.columns:
+
+                if "refresh_rate(hz)" not in input_data.columns:
+                    st.error(
+                        "Missing column: refresh_rate(hz)"
+                    )
+                    st.stop()
+
+                input_data["refresh_rate_missing"] = (
+                    input_data["refresh_rate(hz)"]
+                    .isna()
+                    .astype(int)
+                )
 
             # Check missing columns
             missing_columns = [
@@ -204,36 +301,62 @@ if uploaded_file is not None:
             ]
 
             if missing_columns:
-                st.error(f"Missing columns: {missing_columns}")
+
+                st.error(
+                    f"Missing columns: {missing_columns}"
+                )
 
             else:
+
                 # Arrange columns in correct order
                 input_data = input_data[expected_columns]
 
                 # Predict prices
-                predictions = predict_csv_prices(model, input_data)
+                predictions = predict_csv_prices(
+                    model,
+                    input_data
+                )
 
                 # Add predictions to uploaded dataset
                 result = user_data.copy()
+
                 result["Predicted Price"] = predictions
 
-                st.success("Predictions generated successfully!")
+                st.success(
+                    "Predictions generated successfully!"
+                )
 
                 st.subheader("Prediction Results")
+
                 st.dataframe(result)
 
-                # Predicted prices graph
+                # =================================
+                # PREDICTED PRICES GRAPH
+                # =================================
+
                 st.subheader("Predicted Prices Graph")
 
                 fig, ax = plt.subplots()
-                ax.bar(range(len(predictions)), predictions)
+
+                ax.bar(
+                    range(len(predictions)),
+                    predictions
+                )
+
                 ax.set_xlabel("Smartphone Row")
                 ax.set_ylabel("Predicted Price")
+                ax.set_title("Predicted Smartphone Prices")
+
                 st.pyplot(fig)
                 plt.close(fig)
 
-                # Download prediction results
-                csv = result.to_csv(index=False).encode("utf-8")
+                # =================================
+                # DOWNLOAD PREDICTIONS
+                # =================================
+
+                csv = result.to_csv(
+                    index=False
+                ).encode("utf-8")
 
                 st.download_button(
                     label="Download Predictions CSV",
@@ -243,6 +366,10 @@ if uploaded_file is not None:
                 )
 
         except Exception as e:
-            st.error(f"Prediction Error: {e}")
+
+            st.error(
+                f"Prediction Error: {e}"
+            )
+
 
 
