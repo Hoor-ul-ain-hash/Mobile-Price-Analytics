@@ -24,7 +24,8 @@ model_path = os.path.join(BASE_DIR, "smartphone_price_model.pkl")
 model = joblib.load(model_path)
 
 # Load original dataset
-dataset_path = os.path.join(BASE_DIR, "smartphones_data.csv")
+dataset_path = os.path.join(
+    BASE_DIR, "data", "smartphones_data.csv")
 original_data = pd.read_csv(dataset_path)
 
 
