@@ -20,7 +20,7 @@ sys.path.insert(0, BASE_DIR)
 from core.prediction import predict_csv_prices
 
 # Load updated trained model
-model_path = os.path.join(BASE_DIR, "smartphone_price_model.pkl")
+model_path = os.path.join(BASE_DIR, "smartphone_price_model(2).pkl")
 model = joblib.load(model_path)
 
 # Load original dataset
